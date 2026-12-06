@@ -1,0 +1,49 @@
+# Install on the server as /etc/systemd/system/tally-sync.service.
+#
+# LAN AND VPN ONLY, BY CONSTRUCTION. It binds a plain port on the server; the server's reverse
+# tunnel to the VPS carries only 443 through Caddy, so nothing on this port is
+# reachable from the internet without someone adding a route on purpose. The
+# WireGuard subnet routes to the LAN, so the phone reaches it whenever the
+# tunnel is up.
+#
+# The trade was chosen deliberately: a gym session does NOT sync at the gym. The
+# app is local-first so nothing is lost, and TM-120's surface reduction stays
+# intact rather than gaining a public hostname.
+[Unit]
+Description=tally-sync - two way sync for the tally app, LAN and VPN only
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+# Holds no credential and never calls systemctl or touches docker, so a
+# transient uid costs nothing and buys a lot.
+DynamicUser=yes
+StateDirectory=tally
+ExecStart=/usr/bin/python3 /opt/tally/tally-sync.py \
+    --db /var/lib/tally/tally.json \
+    --host 0.0.0.0 \
+    --port 8123
+Restart=on-failure
+RestartSec=5
+
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+RestrictAddressFamilies=AF_INET AF_INET6
+SystemCallFilter=@system-service
+SystemCallErrorNumber=EPERM
+CapabilityBoundingSet=
+
+[Install]
+WantedBy=multi-user.target

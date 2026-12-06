@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>CFBundleShortVersionString</key>
+    <string>1.1</string>
+    <key>CFBundleVersion</key>
+    <string>8</string>
+    <!-- A WidgetKit extension. Live Activities are rendered by this same
+         bundle, not a separate extension point.
+
+         xtool does NOT support ExtensionKit (upstream #138), which is the
+         newer EXAppExtensionAttributes paradigm. WidgetKit is still on the old
+         NSExtension one, so this works - teca proved it on device. -->
+    <key>NSExtension</key>
+    <dict>
+        <key>NSExtensionPointIdentifier</key>
+        <string>com.apple.widgetkit-extension</string>
+    </dict>
+</dict>
+</plist>

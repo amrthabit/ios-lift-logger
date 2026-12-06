@@ -1,0 +1,73 @@
+# Install on the server as /etc/systemd/system/tally-mcp.service.
+# tally.example.com - the training log, health context and inbox for Claude
+# sessions (MCP). Docs: the docstring at the top of /opt/tally/tally_mcp.py.
+#
+# THE SAME DYNAMIC USER AS tally-sync. Both processes write /var/lib/tally/
+# tally.json under an flock, so they must be one identity: `User=tally-sync`
+# with DynamicUser makes systemd hand this unit the uid tally-sync already has,
+# instead of a second transient uid that could not touch the file.
+#
+# It replaced ctx.service on 2026-10-06 and took over ctx's two jobs, so it
+# also reads the published health tree and appends to the inbox. Those stay
+# owned by the `ctx` group; this joins the group rather than moving the files.
+[Unit]
+Description=tally-mcp - training log MCP server (tally.example.com)
+After=network-online.target tally-sync.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+DynamicUser=yes
+User=tally-sync
+SupplementaryGroups=ctx
+# tally: the log, shared with tally-sync. tally-mcp: this server's own state -
+# the OAuth clients Anthropic registers via DCR and the read cursor. MUST be
+# durable: wipe it and the connector has to be re-authorised from the phone.
+StateDirectory=tally tally-mcp
+StateDirectoryMode=0700
+Environment=HOME=/var/lib/tally-mcp
+Environment=XDG_DATA_HOME=/var/lib/tally-mcp
+Environment=TALLY_DB=/var/lib/tally/tally.json
+Environment=TALLY_MCP_CURSOR=/var/lib/tally-mcp/cursor.json
+# Scoped to this service - never the shared secrets file. Holds the OIDC
+# client secret and the JWT signing key. root:root 0600; systemd reads it
+# before dropping privileges.
+EnvironmentFile=/etc/tally-mcp/env
+ExecStart=/opt/tally/venv/bin/python /opt/tally/tally_mcp.py
+Restart=on-failure
+RestartSec=5
+
+# ctx's hardening, unchanged.
+NoNewPrivileges=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectSystem=strict
+ProtectHome=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+ProtectProc=invisible
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallErrorNumber=EPERM
+# EMPTY: no CAP_LINUX_IMMUTABLE, so even fully compromised this process
+# cannot clear the inbox's append-only attribute.
+CapabilityBoundingSet=
+AmbientCapabilities=
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+# The published health tree is read-only to this service: it serves context,
+# it never publishes it. The inbox directory is the one writable path outside
+# its own state, and the file in it is chattr +a.
+ReadOnlyPaths=/var/lib/ctx
+ReadWritePaths=/var/lib/ctx-log
+
+[Install]
+WantedBy=multi-user.target

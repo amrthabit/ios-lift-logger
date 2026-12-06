@@ -1,0 +1,16 @@
+version: 1
+bundleID: com.amrthabit.tally
+
+product: Tally
+infoPath: Info.plist
+
+# ONE 1024x1024 PNG and xtool derives every size. No asset catalog, because
+# `actool` is a macOS binary. Regenerate with `python3 tools/icon.py`.
+iconPath: Icon.png
+
+# THE WIDGET IS BACK, as a display only. The App Intents blocker is unsolved and
+# unsolvable from Linux today, so the activity carries no buttons - see
+# `Sources/TallyKit/Activity.swift`.
+extensions:
+  - product: TallyWidget
+    infoPath: TallyWidget-Info.plist

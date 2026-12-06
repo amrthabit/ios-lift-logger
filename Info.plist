@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>CFBundleName</key>
+    <string>Tally</string>
+    <key>CFBundleDisplayName</key>
+    <string>Tally</string>
+    <key>CFBundleShortVersionString</key>
+    <string>1.1</string>
+    <key>CFBundleVersion</key>
+    <string>8</string>
+    <!-- Live Activities. This is what puts the rest clock on the lock screen as
+         ONE surface that updates in place, instead of a stream of separate
+         notifications firing at each other. -->
+    <key>NSSupportsLiveActivities</key>
+    <true/>
+    <!-- Frequent updates: a set loop changes state more often than the default
+         budget expects, and being throttled would leave a stale clock on the
+         lock screen - which is worse than no clock. -->
+    <key>NSSupportsLiveActivitiesFrequentUpdates</key>
+    <true/>
+    <key>UILaunchScreen</key>
+    <dict/>
+    <!-- Portrait only. One screen, one button; nothing here wants landscape. -->
+    <key>UISupportedInterfaceOrientations</key>
+    <array>
+        <string>UIInterfaceOrientationPortrait</string>
+    </array>
+    <!-- DELIBERATELY ABSENT: UIDesignRequiresCompatibility.
+         Setting it to YES opts the whole app out of iOS 26's Liquid Glass and
+         back to the pre-26 look. It is the wrong tool here, twice over.
+         First, it is TEMPORARY BY DESIGN - Apple frames it as a transitional
+         aid for debugging and testing, and Xcode 27 is expected to make Liquid
+         Glass mandatory, so anything relying on it is a landmine with a date on
+         it. Second, it would change nothing visible in this app: it acts on
+         system chrome - bars, toolbars, tab bars, sheets - and this app draws
+         none. There is no NavigationStack, TabView, List, Form, sheet or
+         toolbar anywhere in it.
+         The right way to be plain is to not use the chrome, which is what the
+         app already does. If a system container is ever added and brings glass
+         with it, that is the moment to decide whether the container earns its
+         place - not the moment to reach for a flag that is going away. -->
+
+    <!-- The rest countdown must survive the app being backgrounded or killed,
+         so it is a scheduled local notification rather than an in-memory timer.
+         No background modes are needed for that: UNCalendarNotificationTrigger
+         fires from the system, not from us. Location comes later with runs. -->
+</dict>
+</plist>
